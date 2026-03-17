@@ -24,6 +24,7 @@ export async function getMintConfigPda(mint: string): Promise<PublicKey> {
 }
 
 export async function viewTokenAclConfig(connection: Connection, params: { mint: string }) {
+  if (!params.mint?.trim()) throw new Error("Mint address is required");
   const mintConfig = await getMintConfigPda(params.mint);
   const info = await connection.getAccountInfo(mintConfig);
   if (!info) {
@@ -44,6 +45,7 @@ export async function createTokenAclConfig(
   wallet: AnchorWallet,
   params: { mint: string; gatingProgram: string; network: Network },
 ) {
+  if (!params.mint?.trim()) throw new Error("Mint address is required");
   const mint = new PublicKey(params.mint);
   const mintConfig = await getMintConfigPda(params.mint);
   const data = Buffer.from(
@@ -75,6 +77,7 @@ export async function toggleTokenAclPermissionless(
   wallet: AnchorWallet,
   params: { mint: string; freezeEnabled: boolean; thawEnabled: boolean; network: Network },
 ) {
+  if (!params.mint?.trim()) throw new Error("Mint address is required");
   const mintConfig = await getMintConfigPda(params.mint);
   const data = Buffer.from(
     getTogglePermissionlessInstructionsInstructionDataEncoder().encode({

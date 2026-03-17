@@ -1,6 +1,6 @@
 import { AnchorProvider, BN, Program } from "@coral-xyz/anchor";
 import type { AnchorWallet } from "@solana/wallet-adapter-react";
-import { PublicKey, SystemProgram, Keypair, Connection, SYSVAR_RENT_PUBKEY } from "@solana/web3.js";
+import { PublicKey, Keypair, Connection } from "@solana/web3.js";
 import { TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
 import RBAC_IDL from "../idl/sol_rbac.json";
 
@@ -8,13 +8,18 @@ export type Network = "devnet" | "mainnet";
 
 const DEFAULT_PROGRAM_ID = new PublicKey((RBAC_IDL as { address: string }).address);
 
-const ORG_SEED = Buffer.from("organization");
-const ROLE_SEED = Buffer.from("role");
-const ROLE_ASSIGNMENT_SEED = Buffer.from("role_assignment");
-const GLOBAL_STATE_SEED = Buffer.from("global_state");
-const MANAGED_MINT_SEED = Buffer.from("managed_mint");
-const THAW_EXTRA_METAS_SEED = Buffer.from("thaw_extra_account_metas");
-const FREEZE_EXTRA_METAS_SEED = Buffer.from("freeze_extra_account_metas");
+function seeds() {
+  const enc = (s: string) => Buffer.from ? Buffer.from(s) : new TextEncoder().encode(s) as unknown as Buffer;
+  return {
+    ORG:            enc("organization"),
+    ROLE:           enc("role"),
+    ROLE_ASSIGNMENT:enc("role_assignment"),
+    GLOBAL_STATE:   enc("global_state"),
+    MANAGED_MINT:   enc("managed_mint"),
+    THAW_EXTRA:     enc("thaw_extra_account_metas"),
+    FREEZE_EXTRA:   enc("freeze_extra_account_metas"),
+  };
+}
 
 type IdlJson = typeof RBAC_IDL;
 
@@ -71,17 +76,26 @@ export function decodePermissions(mask: number): number[] {
 }
 
 export function getGlobalStatePda(network: Network): PublicKey {
-  const [pda] = PublicKey.findProgramAddressSync([GLOBAL_STATE_SEED], getProgramId(network));
+  const s = seeds();
+  const [pda] = PublicKey.findProgramAddressSync([s.GLOBAL_STATE], getProgramId(network));
   return pda;
 }
 
 export function getOrganizationPda(authority: PublicKey, name: string, network: Network): PublicKey {
-  const [pda] = PublicKey.findProgramAddressSync([ORG_SEED, authority.toBuffer(), Buffer.from(name)], getProgramId(network));
+  if (name == null || name === "") {
+    throw new Error("Organization name is required");
+  }
+  const s = seeds();
+  const [pda] = PublicKey.findProgramAddressSync([s.ORG, authority.toBuffer(), Buffer.from(name)], getProgramId(network));
   return pda;
 }
 
 export function getRolePda(organization: PublicKey, roleName: string, network: Network): PublicKey {
-  const [pda] = PublicKey.findProgramAddressSync([ROLE_SEED, organization.toBuffer(), Buffer.from(roleName)], getProgramId(network));
+  if (roleName == null || roleName === "") {
+    throw new Error("Role name is required");
+  }
+  const s = seeds();
+  const [pda] = PublicKey.findProgramAddressSync([s.ROLE, organization.toBuffer(), Buffer.from(roleName)], getProgramId(network));
   return pda;
 }
 
@@ -91,25 +105,29 @@ export function getRoleAssignmentPda(
   wallet: PublicKey,
   network: Network,
 ): PublicKey {
+  const s = seeds();
   const [pda] = PublicKey.findProgramAddressSync(
-    [ROLE_ASSIGNMENT_SEED, organization.toBuffer(), role.toBuffer(), wallet.toBuffer()],
+    [s.ROLE_ASSIGNMENT, organization.toBuffer(), role.toBuffer(), wallet.toBuffer()],
     getProgramId(network),
   );
   return pda;
 }
 
 export function getManagedMintPda(organization: PublicKey, mint: PublicKey, network: Network): PublicKey {
-  const [pda] = PublicKey.findProgramAddressSync([MANAGED_MINT_SEED, organization.toBuffer(), mint.toBuffer()], getProgramId(network));
+  const s = seeds();
+  const [pda] = PublicKey.findProgramAddressSync([s.MANAGED_MINT, organization.toBuffer(), mint.toBuffer()], getProgramId(network));
   return pda;
 }
 
 export function getThawExtraMetasPda(mint: PublicKey, network: Network): PublicKey {
-  const [pda] = PublicKey.findProgramAddressSync([THAW_EXTRA_METAS_SEED, mint.toBuffer()], getProgramId(network));
+  const s = seeds();
+  const [pda] = PublicKey.findProgramAddressSync([s.THAW_EXTRA, mint.toBuffer()], getProgramId(network));
   return pda;
 }
 
 export function getFreezeExtraMetasPda(mint: PublicKey, network: Network): PublicKey {
-  const [pda] = PublicKey.findProgramAddressSync([FREEZE_EXTRA_METAS_SEED, mint.toBuffer()], getProgramId(network));
+  const s = seeds();
+  const [pda] = PublicKey.findProgramAddressSync([s.FREEZE_EXTRA, mint.toBuffer()], getProgramId(network));
   return pda;
 }
 
@@ -128,6 +146,7 @@ export async function viewGlobalState(connection: Connection, network: Network) 
 }
 
 export async function viewOrganization(connection: Connection, params: { authority: string; name: string; network: Network }) {
+  if (!params.authority?.trim()) throw new Error("Authority pubkey is required");
   const program = getReadOnlyProgram(connection, params.network);
   const organization = getOrganizationPda(new PublicKey(params.authority), params.name, params.network);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -142,6 +161,7 @@ export async function viewOrganization(connection: Connection, params: { authori
 }
 
 export async function viewRole(connection: Connection, params: { organization: string; roleName: string; network: Network }) {
+  if (!params.organization?.trim()) throw new Error("Organization PDA is required");
   const program = getReadOnlyProgram(connection, params.network);
   const role = getRolePda(new PublicKey(params.organization), params.roleName, params.network);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -161,6 +181,9 @@ export async function viewRoleAssignment(
   connection: Connection,
   params: { organization: string; role: string; wallet: string; network: Network },
 ) {
+  if (!params.organization?.trim()) throw new Error("Organization PDA is required");
+  if (!params.role?.trim()) throw new Error("Role PDA is required");
+  if (!params.wallet?.trim()) throw new Error("Wallet pubkey is required");
   const program = getReadOnlyProgram(connection, params.network);
   const roleAssignment = getRoleAssignmentPda(
     new PublicKey(params.organization),
@@ -184,6 +207,8 @@ export async function viewManagedMint(
   connection: Connection,
   params: { organization: string; mint: string; network: Network },
 ) {
+  if (!params.organization?.trim()) throw new Error("Organization PDA is required");
+  if (!params.mint?.trim()) throw new Error("Mint address is required");
   const program = getReadOnlyProgram(connection, params.network);
   const managedMint = getManagedMintPda(new PublicKey(params.organization), new PublicKey(params.mint), params.network);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -208,11 +233,6 @@ export async function initializeGlobal(connection: Connection, wallet: AnchorWal
   const globalState = getGlobalStatePda(params.network);
   const tx = await program.methods
     .initializeGlobal()
-    .accounts({
-      authority: wallet.publicKey,
-      globalState,
-      systemProgram: SystemProgram.programId,
-    })
     .rpc();
   return { tx, link: solscanLink(tx, params.network), globalState: globalState.toBase58() };
 }
@@ -222,17 +242,12 @@ export async function createOrg(
   wallet: AnchorWallet,
   params: { name: string; network: Network },
 ) {
+  if (!params.name?.trim()) throw new Error("Organization name is required");
   const program = getProgram(connection, wallet, params.network);
   const globalState = getGlobalStatePda(params.network);
   const organization = getOrganizationPda(wallet.publicKey, params.name, params.network);
   const tx = await program.methods
     .createOrg(params.name)
-    .accounts({
-      authority: wallet.publicKey,
-      globalState,
-      organization,
-      systemProgram: SystemProgram.programId,
-    })
     .rpc();
   return { tx, link: solscanLink(tx, params.network), organization: organization.toBase58() };
 }
@@ -242,16 +257,15 @@ export async function createRole(
   wallet: AnchorWallet,
   params: { organization: string; roleName: string; permissions: number; network: Network },
 ) {
+  if (!params.organization?.trim()) throw new Error("Organization PDA is required");
+  if (!params.roleName?.trim()) throw new Error("Role name is required");
   const program = getProgram(connection, wallet, params.network);
   const organization = new PublicKey(params.organization);
   const role = getRolePda(organization, params.roleName, params.network);
   const tx = await program.methods
     .createRole(params.roleName, params.permissions)
-    .accounts({
-      authority: wallet.publicKey,
+    .accountsPartial({
       organization,
-      role,
-      systemProgram: SystemProgram.programId,
     })
     .rpc();
   return { tx, link: solscanLink(tx, params.network), role: role.toBase58() };
@@ -262,6 +276,9 @@ export async function assignRole(
   wallet: AnchorWallet,
   params: { organization: string; role: string; targetWallet: string; network: Network },
 ) {
+  if (!params.organization?.trim()) throw new Error("Organization PDA is required");
+  if (!params.role?.trim()) throw new Error("Role PDA is required");
+  if (!params.targetWallet?.trim()) throw new Error("Target wallet is required");
   const program = getProgram(connection, wallet, params.network);
   const organization = new PublicKey(params.organization);
   const role = new PublicKey(params.role);
@@ -269,13 +286,10 @@ export async function assignRole(
   const roleAssignment = getRoleAssignmentPda(organization, role, walletPk, params.network);
   const tx = await program.methods
     .assignRole()
-    .accounts({
-      authority: wallet.publicKey,
+    .accountsPartial({
       organization,
       role,
       wallet: walletPk,
-      roleAssignment,
-      systemProgram: SystemProgram.programId,
     })
     .rpc();
   return { tx, link: solscanLink(tx, params.network), roleAssignment: roleAssignment.toBase58() };
@@ -286,6 +300,9 @@ export async function revokeRole(
   wallet: AnchorWallet,
   params: { organization: string; role: string; targetWallet: string; network: Network },
 ) {
+  if (!params.organization?.trim()) throw new Error("Organization PDA is required");
+  if (!params.role?.trim()) throw new Error("Role PDA is required");
+  if (!params.targetWallet?.trim()) throw new Error("Target wallet is required");
   const program = getProgram(connection, wallet, params.network);
   const organization = new PublicKey(params.organization);
   const role = new PublicKey(params.role);
@@ -293,13 +310,11 @@ export async function revokeRole(
   const roleAssignment = getRoleAssignmentPda(organization, role, walletPk, params.network);
   const tx = await program.methods
     .revokeRole()
-    .accounts({
-      authority: wallet.publicKey,
+    .accountsPartial({
       organization,
       role,
       wallet: walletPk,
       roleAssignment,
-      systemProgram: SystemProgram.programId,
     })
     .rpc();
   return { tx, link: solscanLink(tx, params.network), roleAssignment: roleAssignment.toBase58() };
@@ -322,8 +337,11 @@ export async function createToken(
     network: Network;
   },
 ) {
+  if (!params.organization?.trim()) throw new Error("Organization PDA is required");
+  if (!params.name?.trim()) throw new Error("Token name is required");
+  if (!params.symbol?.trim()) throw new Error("Token symbol is required");
+  if (!params.uri?.trim()) throw new Error("Metadata URI is required");
   const program = getProgram(connection, wallet, params.network);
-  const globalState = getGlobalStatePda(params.network);
   const organization = new PublicKey(params.organization);
   const mint = Keypair.generate();
   const managedMint = getManagedMintPda(organization, mint.publicKey, params.network);
@@ -340,15 +358,11 @@ export async function createToken(
       memoRequired: params.memoRequired,
       tokenAclEnabled: params.tokenAclEnabled,
     })
-    .accounts({
-      authority: wallet.publicKey,
-      globalState,
+    .accountsPartial({
       organization,
       mint: mint.publicKey,
       managedMint,
       tokenProgram: TOKEN_2022_PROGRAM_ID,
-      systemProgram: SystemProgram.programId,
-      rent: SYSVAR_RENT_PUBKEY,
     })
     .signers([mint])
     .rpc();
@@ -366,18 +380,17 @@ export async function initializeExtraMetas(
   wallet: AnchorWallet,
   params: { mint: string; network: Network },
 ) {
+  if (!params.mint?.trim()) throw new Error("Mint address is required");
   const program = getProgram(connection, wallet, params.network);
   const mint = new PublicKey(params.mint);
   const thawExtraMetas = getThawExtraMetasPda(mint, params.network);
   const freezeExtraMetas = getFreezeExtraMetasPda(mint, params.network);
   const tx = await program.methods
     .initializeExtraMetas()
-    .accounts({
-      payer: wallet.publicKey,
+    .accountsPartial({
       mint,
       thawExtraMetas,
       freezeExtraMetas,
-      systemProgram: SystemProgram.programId,
     })
     .rpc();
 
