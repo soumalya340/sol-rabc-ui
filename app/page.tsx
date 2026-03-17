@@ -28,7 +28,7 @@ import {
   toggleTokenAclPermissionless,
 } from "@/lib/tokenAcl";
 
-type SectionId = "view" | "user" | "admin" | "tokenAcl";
+type SectionId = "view" | "user" | "org" | "tokenAcl" | "howItWorks";
 
 interface FieldDef {
   name: string;
@@ -107,7 +107,7 @@ const USER_FUNCTIONS: FunctionDef[] = [
   },
 ];
 
-const ADMIN_FUNCTIONS: FunctionDef[] = [
+const ORG_FUNCTIONS: FunctionDef[] = [
   {
     id: "initialize_global",
     number: "3A",
@@ -290,8 +290,9 @@ const PERMISSION_OPTIONS = [
 const SECTION_STYLE: Record<SectionId, { badge: string; accent: string; glow: string }> = {
   view: { badge: "bg-cyan-900/60 text-cyan-300 border-cyan-700/50", accent: "#06b6d4", glow: "rgba(6,182,212,0.15)" },
   user: { badge: "bg-violet-900/60 text-violet-300 border-violet-700/50", accent: "#8b5cf6", glow: "rgba(139,92,246,0.15)" },
-  admin: { badge: "bg-rose-900/60 text-rose-300 border-rose-700/50", accent: "#f43f5e", glow: "rgba(244,63,94,0.15)" },
+  org: { badge: "bg-rose-900/60 text-rose-300 border-rose-700/50", accent: "#f43f5e", glow: "rgba(244,63,94,0.15)" },
   tokenAcl: { badge: "bg-amber-900/60 text-amber-300 border-amber-700/50", accent: "#f59e0b", glow: "rgba(245,158,11,0.15)" },
+  howItWorks: { badge: "bg-emerald-900/60 text-emerald-300 border-emerald-700/50", accent: "#10b981", glow: "rgba(16,185,129,0.15)" },
 };
 
 function formatResult(data: unknown): string {
@@ -713,11 +714,357 @@ function WalletButton() {
   );
 }
 
+/* ─────────────── How It Works Section ─────────────── */
+
+function HowItWorksSection() {
+  const style = SECTION_STYLE.howItWorks;
+
+  const Step = ({ num, title, children }: { num: string; title: string; children: React.ReactNode }) => (
+    <div className="rounded-xl border p-5 space-y-3" style={{ borderColor: "#1e1e30", background: "#0e0e1a" }}>
+      <div className="flex items-center gap-3">
+        <span
+          className="flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold"
+          style={{ background: `${style.accent}22`, color: style.accent, border: `1px solid ${style.accent}44` }}
+        >
+          {num}
+        </span>
+        <h3 className="font-semibold text-white">{title}</h3>
+      </div>
+      <div className="text-sm text-slate-300 leading-relaxed space-y-2 pl-12">{children}</div>
+    </div>
+  );
+
+  const Code = ({ children }: { children: React.ReactNode }) => (
+    <span className="font-mono text-xs px-1.5 py-0.5 rounded" style={{ background: "#161626", color: "#a78bfa" }}>
+      {children}
+    </span>
+  );
+
+  const Callout = ({ type, children }: { type: "info" | "warn" | "devnet"; children: React.ReactNode }) => {
+    const colors = {
+      info: { bg: "rgba(6,182,212,0.08)", border: "rgba(6,182,212,0.25)", text: "#67e8f9", icon: "i" },
+      warn: { bg: "rgba(245,158,11,0.08)", border: "rgba(245,158,11,0.25)", text: "#fcd34d", icon: "!" },
+      devnet: { bg: "rgba(124,58,237,0.08)", border: "rgba(124,58,237,0.25)", text: "#c4b5fd", icon: "D" },
+    };
+    const c = colors[type];
+    return (
+      <div className="flex items-start gap-3 rounded-lg px-4 py-3 text-sm" style={{ background: c.bg, border: `1px solid ${c.border}`, color: c.text }}>
+        <span className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold mt-0.5" style={{ background: `${c.border}`, color: "#0e0e1a" }}>
+          {c.icon}
+        </span>
+        <div className="space-y-1">{children}</div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center gap-3 mb-2">
+        <span className="text-xl">&#128218;</span>
+        <h2 className="text-lg font-bold text-white tracking-wide">How It Works</h2>
+        <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${style.badge}`}>User Guide</span>
+        <div className="flex-1 h-px" style={{ background: `linear-gradient(to right, ${style.accent}44, transparent)` }} />
+      </div>
+
+      {/* What is this? */}
+      <div className="rounded-xl border p-5 space-y-3" style={{ borderColor: `${style.accent}33`, background: "#0a1a14" }}>
+        <h3 className="text-base font-bold" style={{ color: style.accent }}>What is RBAC + Token ACL?</h3>
+        <p className="text-sm text-slate-300 leading-relaxed">
+          Think of it like a building security system for tokens on Solana.
+          <strong className="text-white"> RBAC</strong> (Role-Based Access Control) is the <em>badge system</em> — it decides <em>who</em> gets what
+          permissions. <strong className="text-white">Token ACL</strong> is the <em>door lock</em> — it checks the badge before letting anyone
+          freeze or unfreeze tokens.
+        </p>
+        <p className="text-sm text-slate-300 leading-relaxed">
+          Together they form a <strong className="text-white">plug-and-play permission layer</strong> for any Token-2022 mint on Solana.
+          An organization creates roles (like &quot;Trader&quot;, &quot;Compliance&quot;, &quot;Admin&quot;), assigns them to wallets,
+          and Token ACL enforces the rules automatically on-chain — no centralized server needed.
+        </p>
+      </div>
+
+      {/* Flow overview */}
+      <div className="rounded-xl border p-5 space-y-4" style={{ borderColor: "#1e1e30", background: "#0e0e1a" }}>
+        <h3 className="text-base font-bold text-white">Flow Overview</h3>
+        <div className="overflow-x-auto">
+          <pre
+            className="text-xs leading-relaxed whitespace-pre font-mono"
+            style={{ color: "#86efac" }}
+          >{`initialize_global  →  create_org  →  create_role  →  assign_role / revoke_role
+                                                              ↓
+create_token  ←───────────────────────────────────────────────┘
+       ↓
+initialize_extra_metas  →  gate_can_thaw / gate_can_freeze  (Token ACL integration)`}</pre>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div className="rounded-lg p-3" style={{ background: "#161626", border: "1px solid #2a2a40" }}>
+            <p className="font-semibold text-rose-300 mb-1">RBAC Core Path</p>
+            <p className="text-slate-400">
+              state → initialize_global → create_org → create_role → assign_role → revoke_role
+            </p>
+          </div>
+          <div className="rounded-lg p-3" style={{ background: "#161626", border: "1px solid #2a2a40" }}>
+            <p className="font-semibold text-amber-300 mb-1">Token ACL Path</p>
+            <p className="text-slate-400">
+              create_token → initialize_extra_metas → gate_can_thaw / gate_can_freeze
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Step-by-step guide */}
+      <div className="space-y-3">
+        <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider">Step-by-step Setup</h3>
+
+        <Step num="1" title="Initialize Global State">
+          <p>
+            This is a <strong className="text-white">one-time setup</strong>. It creates the master record for the whole RBAC protocol on Solana.
+            Think of it as &quot;turning on the system&quot;.
+          </p>
+          <p>
+            Go to the <strong className="text-white">Organization</strong> tab → click <Code>Initialize Global</Code> → approve the transaction in your wallet.
+          </p>
+          <p className="text-slate-500 text-xs">Only needs to be done once per program deployment. If it&apos;s already done, this will fail — that&apos;s normal.</p>
+        </Step>
+
+        <Step num="2" title="Create an Organization">
+          <p>
+            An organization is your <strong className="text-white">workspace</strong>. It groups roles, users, and tokens together.
+            For example: &quot;Acme Finance&quot; or &quot;MyDAO&quot;.
+          </p>
+          <p>
+            Go to <strong className="text-white">Organization</strong> tab → <Code>Create Organization</Code> → type a name → approve.
+          </p>
+          <p>
+            The wallet you use becomes the <strong className="text-white">organization authority</strong> — only this wallet can create roles and assign them.
+          </p>
+          <Callout type="info">
+            <p>Save the <strong>Organization PDA</strong> address from the result — you&apos;ll need it for every step after this.</p>
+          </Callout>
+        </Step>
+
+        <Step num="3" title="Create Roles with Permissions">
+          <p>
+            Roles are like <strong className="text-white">ID badges</strong>. Each role carries a set of permissions encoded as a bitmask:
+          </p>
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded px-2 py-1.5" style={{ background: "#161626" }}>
+              <span style={{ color: "#67e8f9" }}>CAN_TRANSFER (1)</span> — can unfreeze their own tokens to send
+            </div>
+            <div className="rounded px-2 py-1.5" style={{ background: "#161626" }}>
+              <span style={{ color: "#67e8f9" }}>CAN_RECEIVE (2)</span> — can receive incoming tokens
+            </div>
+            <div className="rounded px-2 py-1.5" style={{ background: "#161626" }}>
+              <span style={{ color: "#67e8f9" }}>CAN_FREEZE (4)</span> — can freeze anyone&apos;s account
+            </div>
+            <div className="rounded px-2 py-1.5" style={{ background: "#161626" }}>
+              <span style={{ color: "#67e8f9" }}>CAN_ADMIN (8)</span> — administrative rights
+            </div>
+            <div className="rounded px-2 py-1.5" style={{ background: "#161626" }}>
+              <span style={{ color: "#67e8f9" }}>CAN_MINT (16)</span> — can mint new tokens
+            </div>
+          </div>
+          <p>
+            Example: a &quot;TRADER&quot; role with <Code>CAN_TRANSFER</Code> + <Code>CAN_RECEIVE</Code> = bitmask 3. A &quot;COMPLIANCE&quot; role with <Code>CAN_FREEZE</Code> = bitmask 4.
+          </p>
+        </Step>
+
+        <Step num="4" title="Assign Roles to Wallets">
+          <p>
+            Once a role exists, the org authority can <strong className="text-white">assign it to any Solana wallet</strong>.
+            The target wallet doesn&apos;t need to sign — useful for onboarding users, smart wallets, or automated agents.
+          </p>
+          <p>
+            You need the <Code>Organization PDA</Code>, the <Code>Role PDA</Code> (from Step 3), and the target wallet address.
+          </p>
+          <p className="text-slate-500 text-xs">
+            To remove access later, use <Code>Revoke Role</Code> — it closes the assignment and returns the SOL rent back to the authority.
+          </p>
+        </Step>
+
+        <Step num="5" title="Create a Token with ACL Gating">
+          <p>
+            This creates a <strong className="text-white">Token-2022 mint</strong> under your organization with optional extensions:
+          </p>
+          <ul className="list-disc list-inside text-slate-400 space-y-1">
+            <li><strong className="text-white">Transfer Fee</strong> — charge a % on every transfer (great for protocol revenue)</li>
+            <li><strong className="text-white">Transfer Hook</strong> — plug in any program to inspect transfers</li>
+            <li><strong className="text-white">Memo Required</strong> — require a memo on every transfer</li>
+            <li><strong className="text-white">Token ACL Enabled</strong> — the key toggle. When ON, every new token account starts <em>frozen</em>.
+              Only wallets with the right RBAC role can unfreeze (thaw) their tokens.</li>
+          </ul>
+          <Callout type="warn">
+            <p>When Token ACL is enabled, <strong>all token accounts default to frozen</strong>. Users must have a role with <Code>CAN_TRANSFER</Code> to thaw and send tokens. This is by design — it&apos;s how permission gating works.</p>
+          </Callout>
+        </Step>
+
+        <Step num="6" title="Set Up Token ACL (Devnet Only)">
+          <p>
+            After creating a token with ACL enabled, you need to <strong className="text-white">connect it to Token ACL</strong>:
+          </p>
+          <ol className="list-decimal list-inside text-slate-400 space-y-2">
+            <li>
+              <strong className="text-white">Initialize Extra Metas</strong> (Organization tab) — creates helper PDA accounts the
+              Token ACL program needs to resolve RBAC accounts during gating.
+            </li>
+            <li>
+              <strong className="text-white">Create Token ACL Config</strong> (Token ACL tab) — this is where the magic happens.
+              It creates a config PDA in the Token ACL program and <em>delegates your freeze authority</em> to Token ACL.
+              The gating program is set to RBAC, so Token ACL knows to call RBAC to check permissions.
+            </li>
+            <li>
+              <strong className="text-white">Toggle Permissionless Modes</strong> (Token ACL tab) — enable permissionless thaw and/or freeze.
+              This lets any wallet attempt to thaw/freeze, but Token ACL will only allow it if RBAC approves.
+            </li>
+          </ol>
+          <Callout type="devnet">
+            <p><strong>Token ACL currently works on Devnet only.</strong> The Token ACL program (<Code>TACLkU6C...52TP</Code>) is deployed on Devnet. Mainnet deployment is planned for a future release.</p>
+          </Callout>
+        </Step>
+
+        <Step num="7" title="How Gating Works (Behind the Scenes)">
+          <p>Here&apos;s what happens when a user tries to <strong className="text-white">thaw their frozen token account</strong>:</p>
+          <div className="space-y-2 text-xs">
+            <div className="rounded-lg p-3 space-y-1" style={{ background: "#161626", border: "1px solid #2a2a40" }}>
+              <p><span className="text-emerald-400">1.</span> User calls <Code>thaw_permissionless</Code> on Token ACL program</p>
+              <p><span className="text-emerald-400">2.</span> Token ACL checks: is permissionless thaw enabled for this mint? <span className="text-emerald-400">Yes</span></p>
+              <p><span className="text-emerald-400">3.</span> Token ACL creates a one-time &quot;flag account&quot; (prevents re-entry attacks)</p>
+              <p><span className="text-emerald-400">4.</span> Token ACL calls into RBAC program&apos;s <Code>gate_can_thaw</Code></p>
+              <p><span className="text-emerald-400">5.</span> RBAC checks: does this wallet have a role with <Code>CAN_TRANSFER</Code>? <span className="text-emerald-400">Yes</span></p>
+              <p><span className="text-emerald-400">6.</span> RBAC returns OK → Token ACL unfreezes the account</p>
+              <p><span className="text-emerald-400">7.</span> User can now send tokens. Account re-freezes automatically after (DefaultAccountState)</p>
+            </div>
+          </div>
+          <p>
+            For <strong className="text-white">freezing someone else&apos;s account</strong>, it&apos;s similar but the caller needs <Code>CAN_FREEZE</Code> permission — useful for compliance officers.
+          </p>
+        </Step>
+      </div>
+
+      {/* Why Token ACL matters */}
+      <div className="rounded-xl border p-5 space-y-4" style={{ borderColor: `${style.accent}33`, background: "#0a1a14" }}>
+        <h3 className="text-base font-bold" style={{ color: style.accent }}>Why Token ACL Changes Everything</h3>
+        <p className="text-sm text-slate-300 leading-relaxed">
+          Traditional token freezing on Solana requires the <strong className="text-white">freeze authority</strong> (a single wallet) to sign every
+          freeze/thaw transaction. This creates a bottleneck and a single point of failure.
+        </p>
+        <p className="text-sm text-slate-300 leading-relaxed">
+          Token ACL <strong className="text-white">delegates</strong> freeze authority to a program, which then asks a <em>gating program</em>
+          (like RBAC) whether to allow the operation. This means:
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="rounded-lg p-3 text-sm" style={{ background: "#161626", border: "1px solid #2a2a40" }}>
+            <p className="font-semibold text-emerald-300 mb-1">Programmable Access</p>
+            <p className="text-slate-400 text-xs">Any on-chain logic can decide who freezes/thaws — roles, DAOs, multi-sig, time-locks, anything.</p>
+          </div>
+          <div className="rounded-lg p-3 text-sm" style={{ background: "#161626", border: "1px solid #2a2a40" }}>
+            <p className="font-semibold text-emerald-300 mb-1">No Single Point of Failure</p>
+            <p className="text-slate-400 text-xs">No single wallet holds freeze authority. The program enforces rules trustlessly on-chain.</p>
+          </div>
+          <div className="rounded-lg p-3 text-sm" style={{ background: "#161626", border: "1px solid #2a2a40" }}>
+            <p className="font-semibold text-emerald-300 mb-1">New Economic Models</p>
+            <p className="text-slate-400 text-xs">
+              Combine with transfer fees, hooks, and role-based access to build permissioned DeFi, compliant stablecoins,
+              gated NFT communities, or subscription tokens that only authorized users can move.
+            </p>
+          </div>
+          <div className="rounded-lg p-3 text-sm" style={{ background: "#161626", border: "1px solid #2a2a40" }}>
+            <p className="font-semibold text-emerald-300 mb-1">Plug &amp; Play for Future Protocols</p>
+            <p className="text-slate-400 text-xs">
+              The gating program is swappable. Today it&apos;s RBAC, tomorrow it could be an x402 payment gate,
+              a DAO vote result, or an oracle-driven compliance check — same Token ACL, different business logic.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* x402 and future */}
+      <div className="rounded-xl border p-5 space-y-3" style={{ borderColor: "#2a2a40", background: "#111122" }}>
+        <h3 className="text-base font-bold text-white">Future: x402 + Token ACL</h3>
+        <p className="text-sm text-slate-300 leading-relaxed">
+          The same plug-and-play model opens the door for <strong className="text-white">x402-style payment gating</strong>.
+          Imagine a token where transfers are only allowed after a micropayment is verified on-chain — the gating program
+          checks the payment proof, and Token ACL handles the freeze/thaw enforcement.
+        </p>
+        <p className="text-sm text-slate-300 leading-relaxed">
+          Because the gating program slot in Token ACL is <strong className="text-white">completely modular</strong>, you can swap
+          RBAC for any custom program without redeploying the token or migrating users. This composability is what makes
+          Token ACL a foundational primitive — not just for access control, but for any on-chain condition that should
+          gate token movement.
+        </p>
+      </div>
+
+      {/* Lookup / View guide */}
+      <div className="rounded-xl border p-5 space-y-3" style={{ borderColor: "#1e1e30", background: "#0e0e1a" }}>
+        <h3 className="text-base font-bold text-white">Using the View &amp; User Tabs</h3>
+        <div className="text-sm text-slate-300 leading-relaxed space-y-2">
+          <p>
+            <strong className="text-white">View tab</strong> — read-only lookups. No wallet needed. Use these to inspect
+            the current state of the protocol:
+          </p>
+          <ul className="list-disc list-inside text-slate-400 space-y-1 pl-2">
+            <li><Code>View Global State</Code> — see who the protocol authority is and how many orgs/mints exist</li>
+            <li><Code>View Organization</Code> — look up an org by its authority wallet + name</li>
+            <li><Code>View Role</Code> — inspect a role&apos;s permissions and assignment count</li>
+            <li><Code>View Managed Mint</Code> — see a token&apos;s extensions and whether ACL is enabled</li>
+          </ul>
+          <p>
+            <strong className="text-white">User tab</strong> — check if a specific wallet has a role. Useful for verifying
+            your own access or checking another wallet&apos;s permissions before sending tokens.
+          </p>
+        </div>
+      </div>
+
+      {/* Quick reference */}
+      <div className="rounded-xl border p-5 space-y-3" style={{ borderColor: "#1e1e30", background: "#0e0e1a" }}>
+        <h3 className="text-base font-bold text-white">Quick Reference</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead>
+              <tr style={{ borderBottom: "1px solid #2a2a40" }}>
+                <th className="py-2 pr-4 text-slate-500 font-medium">Term</th>
+                <th className="py-2 text-slate-500 font-medium">What It Means</th>
+              </tr>
+            </thead>
+            <tbody className="text-slate-400">
+              <tr style={{ borderBottom: "1px solid #1e1e30" }}>
+                <td className="py-2 pr-4 text-white font-mono">PDA</td>
+                <td className="py-2">Program Derived Address — a deterministic on-chain address owned by a program, not a wallet</td>
+              </tr>
+              <tr style={{ borderBottom: "1px solid #1e1e30" }}>
+                <td className="py-2 pr-4 text-white font-mono">Bitmask</td>
+                <td className="py-2">A number where each bit represents a permission (1=transfer, 2=receive, 4=freeze, 8=admin, 16=mint)</td>
+              </tr>
+              <tr style={{ borderBottom: "1px solid #1e1e30" }}>
+                <td className="py-2 pr-4 text-white font-mono">Token-2022</td>
+                <td className="py-2">Solana&apos;s advanced token program with built-in extensions (fees, hooks, freeze, metadata)</td>
+              </tr>
+              <tr style={{ borderBottom: "1px solid #1e1e30" }}>
+                <td className="py-2 pr-4 text-white font-mono">Freeze Authority</td>
+                <td className="py-2">The entity that can freeze/thaw token accounts — delegated to Token ACL when ACL is enabled</td>
+              </tr>
+              <tr style={{ borderBottom: "1px solid #1e1e30" }}>
+                <td className="py-2 pr-4 text-white font-mono">Gating Program</td>
+                <td className="py-2">The program Token ACL calls to check permission — RBAC in our case, but can be anything</td>
+              </tr>
+              <tr>
+                <td className="py-2 pr-4 text-white font-mono">sRFC37</td>
+                <td className="py-2">The Solana standard (Token Freeze/Thaw Gate) that defines how gating programs interact with Token ACL</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const TABS: { id: SectionId; label: string; icon: string }[] = [
   { id: "view", label: "View", icon: "&#128269;" },
   { id: "user", label: "User", icon: "&#128100;" },
-  { id: "admin", label: "Admin", icon: "&#128274;" },
+  { id: "org", label: "Organization", icon: "&#127970;" },
   { id: "tokenAcl", label: "Token ACL", icon: "&#129511;" },
+  { id: "howItWorks", label: "How It Works", icon: "&#128218;" },
 ];
 
 export default function Home() {
@@ -794,18 +1141,40 @@ function HomeInner({ network, setNetwork }: { network: Network; setNetwork: (n: 
           })}
         </div>
 
-        <div className="space-y-10">
-          <div
-            className="rounded-lg border px-3 py-2 text-xs"
-            style={{ borderColor: "#2a2a40", background: "#111122", color: "#a3a3b7" }}
-          >
-            Token ACL Program: <span className="font-mono">{TOKEN_ACL_INFO.programId}</span>
+        {network === "mainnet" ? (
+          <div className="rounded-2xl border p-12 text-center space-y-5" style={{ borderColor: "#dc262633", background: "#0e0e1a" }}>
+            <div className="text-5xl">&#128679;</div>
+            <h2 className="text-2xl font-bold text-white">Mainnet Coming Soon</h2>
+            <p className="text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
+              The RBAC program is not yet deployed on Solana Mainnet. All features are currently available on
+              <strong className="text-violet-400"> Devnet</strong> for testing and development.
+            </p>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto">
+              Switch back to Devnet to interact with the program. Mainnet deployment will be announced when ready.
+            </p>
+            <button
+              onClick={() => setNetwork("devnet")}
+              className="mt-2 px-6 py-2.5 rounded-lg text-sm font-semibold text-white transition-all duration-200 hover:opacity-90"
+              style={{ background: "linear-gradient(135deg, #7c3aed, #6d28d9)", boxShadow: "0 0 16px rgba(124,58,237,0.3)" }}
+            >
+              Switch to Devnet
+            </button>
           </div>
-          {activeTab === "view" && <SectionBlock id="view" label="View" icon="&#128269;" functions={VIEW_FUNCTIONS} network={network} />}
-          {activeTab === "user" && <SectionBlock id="user" label="User Functions" icon="&#128100;" functions={USER_FUNCTIONS} network={network} />}
-          {activeTab === "admin" && <SectionBlock id="admin" label="Admin Functions" icon="&#128274;" functions={ADMIN_FUNCTIONS} network={network} />}
-          {activeTab === "tokenAcl" && <SectionBlock id="tokenAcl" label="Token ACL Functions" icon="&#129511;" functions={TOKEN_ACL_FUNCTIONS} network={network} />}
-        </div>
+        ) : (
+          <div className="space-y-10">
+            <div
+              className="rounded-lg border px-3 py-2 text-xs"
+              style={{ borderColor: "#2a2a40", background: "#111122", color: "#a3a3b7" }}
+            >
+              Token ACL Program: <span className="font-mono">{TOKEN_ACL_INFO.programId}</span>
+            </div>
+            {activeTab === "view" && <SectionBlock id="view" label="View" icon="&#128269;" functions={VIEW_FUNCTIONS} network={network} />}
+            {activeTab === "user" && <SectionBlock id="user" label="User Functions" icon="&#128100;" functions={USER_FUNCTIONS} network={network} />}
+            {activeTab === "org" && <SectionBlock id="org" label="Organization Functions" icon="&#127970;" functions={ORG_FUNCTIONS} network={network} />}
+            {activeTab === "tokenAcl" && <SectionBlock id="tokenAcl" label="Token ACL Functions" icon="&#129511;" functions={TOKEN_ACL_FUNCTIONS} network={network} />}
+            {activeTab === "howItWorks" && <HowItWorksSection />}
+          </div>
+        )}
 
         <footer className="pt-8 border-t text-center text-xs text-slate-600" style={{ borderColor: "#1e1e30" }}>
           RBAC Program UI &mdash; Solana {network === "devnet" ? "Devnet" : "Mainnet"} &mdash; v0.1.0
